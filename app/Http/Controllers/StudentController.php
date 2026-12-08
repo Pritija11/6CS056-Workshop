@@ -9,11 +9,45 @@ use Illuminate\Validation\Rule;
 class StudentController extends Controller
 {
     public function index()
-    {
-        return view('student.list', [
-            'students' => Student::all(),
-        ]);
-    }
+{
+    return view('student.list');
+}
+
+public function data(Request $request)
+{
+    // Get search keyword
+    $search = $request->input('search', '');
+
+    // Get current page
+    $page = $request->input('page', 1);
+
+    // Number of students per page
+    $perPage = 5;
+
+    // Build student query
+    $query = Student::query()
+        ->where('name', 'like', "%{$search}%")
+        ->latest();
+
+    // Get total number of students
+    $total = $query->count();
+
+    // Calculate last page
+    $lastPage = ceil($total / $perPage);
+
+    // Fetch students for current page
+    $students = $query
+        ->take($perPage)
+        ->skip(($page - 1) * $perPage)
+        ->get();
+
+    // Return JSON response
+    return response()->json([
+        'students' => $students,
+        'current_page' => (int) $page,
+        'last_page' => $lastPage,
+    ]);
+}
 
     public function create()
     {
